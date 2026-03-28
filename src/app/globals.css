@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222 47% 11%;
+    --foreground: 213 31% 91%;
+    --card: 222 47% 14%;
+    --card-foreground: 213 31% 91%;
+    --border: 222 47% 20%;
+    --input: 222 47% 18%;
+    --primary: 213 94% 68%;
+    --primary-foreground: 222 47% 11%;
+    --muted: 222 47% 18%;
+    --muted-foreground: 215 20% 55%;
+    --accent: 213 94% 68%;
+    --accent-foreground: 222 47% 11%;
+  }
+
+  .light {
+    --background: 0 0% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --border: 220 13% 88%;
+    --input: 220 13% 93%;
+    --primary: 213 94% 45%;
+    --primary-foreground: 0 0% 100%;
+    --muted: 220 13% 93%;
+    --muted-foreground: 220 9% 46%;
+    --accent: 213 94% 45%;
+    --accent-foreground: 0 0% 100%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-border rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .progress-bar-fill {
+    animation: progress-fill 300ms ease forwards;
+  }
+}
+
+/* Terminal styles */
+.terminal-output {
+  font-family: 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.terminal-output .stdout {
+  @apply text-slate-300;
+}
+
+.terminal-output .stderr {
+  @apply text-red-400;
+}
+
+.terminal-output .info {
+  @apply text-blue-400;
+}
+
+/* Markdown styles */
+.markdown-body {
+  @apply text-foreground;
+}
+
+.markdown-body h1 { @apply text-2xl font-bold mb-4 mt-6; }
+.markdown-body h2 { @apply text-xl font-semibold mb-3 mt-5; }
+.markdown-body h3 { @apply text-lg font-semibold mb-2 mt-4; }
+.markdown-body p { @apply mb-3 leading-relaxed; }
+.markdown-body ul { @apply list-disc pl-5 mb-3 space-y-1; }
+.markdown-body ol { @apply list-decimal pl-5 mb-3 space-y-1; }
+.markdown-body li { @apply leading-relaxed; }
+.markdown-body code { @apply bg-muted px-1.5 py-0.5 rounded text-sm font-mono; }
+.markdown-body pre { @apply bg-muted p-4 rounded-lg overflow-x-auto mb-3; }
+.markdown-body pre code { @apply bg-transparent p-0; }
+.markdown-body blockquote { @apply border-l-4 border-primary pl-4 italic text-muted-foreground mb-3; }
+.markdown-body a { @apply text-primary underline; }
+.markdown-body hr { @apply border-border my-4; }
+.markdown-body table { @apply w-full mb-3 text-sm; }
+.markdown-body th { @apply border border-border bg-muted px-3 py-2 text-left font-medium; }
+.markdown-body td { @apply border border-border px-3 py-2; }
+.markdown-body input[type="checkbox"] { @apply mr-2; }
+
+/* Checklist in markdown */
+.markdown-body .task-list-item {
+  @apply flex items-center gap-2 list-none;
+}
