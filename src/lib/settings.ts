@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import os from 'os'
 import crypto from 'crypto'
 import { SETTINGS_FILE, APP_DATA_DIR } from './constants'
 
@@ -12,13 +13,17 @@ export interface Settings {
   firstLaunchComplete: boolean
   appKey: string              // auto-generated, used for all encryption
   githubClientId?: string
-  excludedProjects?: string[] // slugs hidden from gallery
+  excludedProjects?: string[]  // slugs hidden from gallery
+  costPerMTokenIn?: number     // USD per 1M input tokens (default 3.00)
+  costPerMTokenOut?: number    // USD per 1M output tokens (default 15.00)
+  notificationWebhookUrl?: string
+  autoProvisionAgents?: boolean  // when true, Master can create agents/rooms without human approval
 }
 
 const DEFAULT_SETTINGS: Omit<Settings, 'appKey'> = {
   theme: 'dark',
   editor: 'code',
-  projectsRoot: 'D:/projects',
+  projectsRoot: path.join(os.homedir(), 'projects'),
   sidebarCollapsed: false,
   sidebarSections: {
     github: true,
@@ -30,6 +35,9 @@ const DEFAULT_SETTINGS: Omit<Settings, 'appKey'> = {
   },
   firstLaunchComplete: false,
   excludedProjects: [],
+  costPerMTokenIn: 3,
+  costPerMTokenOut: 15,
+  autoProvisionAgents: false,
 }
 
 export function readSettings(): Settings {

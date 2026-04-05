@@ -5,6 +5,8 @@ import { ToastMessage, ToastType } from './ui/Toast'
 import type { Project } from '@/lib/projects'
 import type { Settings } from '@/lib/settings'
 
+export type ViewMode = 'gallery' | 'project' | 'command-centre'
+
 interface AppState {
   projects: Project[]
   selectedProject: Project | null
@@ -12,8 +14,12 @@ interface AppState {
   sidebarCollapsed: boolean
   commandPaletteOpen: boolean
   toasts: ToastMessage[]
+  viewMode: ViewMode
+  activeProjectId: string | null
   // Actions
   selectProject: (p: Project | null) => void
+  setViewMode: (mode: ViewMode) => void
+  setActiveProjectId: (id: string | null) => void
   refreshProjects: () => Promise<void>
   refreshSettings: () => Promise<void>
   updateSettings: (partial: Partial<Settings>) => Promise<void>
@@ -32,6 +38,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastMessage[]>([])
+  const [viewMode, setViewMode] = useState<ViewMode>('command-centre')
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null)
 
   const toast = useCallback((message: string, type: ToastType = 'success') => {
     const id = uuidv4()
@@ -100,7 +108,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         sidebarCollapsed,
         commandPaletteOpen,
         toasts,
+        viewMode,
+        activeProjectId,
         selectProject: setSelectedProject,
+        setViewMode,
+        setActiveProjectId,
         refreshProjects,
         refreshSettings,
         updateSettings,

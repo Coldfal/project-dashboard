@@ -1,6 +1,6 @@
 'use client'
-import { useState, useMemo, useCallback } from 'react'
-import { Search, Plus, Grid, List, Loader2, FolderX, EyeOff, Eye, ChevronDown, ChevronUp } from 'lucide-react'
+import { useState, useMemo, useCallback, useRef } from 'react'
+import { Search, Plus, Grid, List, Loader2, FolderX, EyeOff, Eye, ChevronDown, ChevronUp, Sparkles, Terminal } from 'lucide-react'
 import { useApp } from '../AppContext'
 import { ProjectCard, ProjectListRow } from './ProjectCard'
 import { Modal } from '../ui/Modal'
@@ -17,6 +17,7 @@ export function ProjectGallery() {
   const [sort, setSort] = useState<string>('updated')
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [newOpen, setNewOpen] = useState(false)
+  const [newMode, setNewMode] = useState<'manual' | 'idea'>('manual')
   const [loading, setLoading] = useState(false)
   const [showHidden, setShowHidden] = useState(false)
   const [hiddenProjects, setHiddenProjects] = useState<{ slug: string; name: string }[]>([])
@@ -192,7 +193,7 @@ export function ProjectGallery() {
         </div>
 
         <button
-          onClick={() => setNewOpen(true)}
+          onClick={() => { setNewMode('manual'); setNewOpen(true) }}
           className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-sm px-3 py-1.5 rounded-lg transition-colors ml-auto flex-shrink-0"
         >
           <Plus className="w-4 h-4" /> New Project
@@ -268,57 +269,151 @@ export function ProjectGallery() {
 
       {/* New Project Modal */}
       <Modal open={newOpen} onClose={() => setNewOpen(false)} title="New Project">
-        <div className="space-y-3">
-          <div>
-            <label className="text-xs text-slate-400 mb-1 block">Project Name *</label>
-            <input
-              value={form.name}
-              onChange={e => setForm(p => ({ ...p, name: e.target.value.replace(/\s+/g, '-') }))}
-              placeholder="my-awesome-project"
-              className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 font-mono"
-              autoFocus
-            />
-            <p className="text-xs text-slate-600 mt-1">Use letters, numbers, hyphens only</p>
-          </div>
-          <div>
-            <label className="text-xs text-slate-400 mb-1 block">Description</label>
-            <input
-              value={form.description}
-              onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
-              placeholder="What is this project?"
-              className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
-            />
-          </div>
-          <div>
-            <label className="text-xs text-slate-400 mb-1 block">Status</label>
-            <select
-              value={form.status}
-              onChange={e => setForm(p => ({ ...p, status: e.target.value }))}
-              className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500"
-            >
-              <option value="planning">Planning</option>
-              <option value="in-progress">In Progress</option>
-              <option value="launched">Launched</option>
-              <option value="paused">Paused</option>
-            </select>
-          </div>
-          <div>
-            <label className="text-xs text-slate-400 mb-1 block">Tech Stack</label>
-            <input
-              value={form.techStack}
-              onChange={e => setForm(p => ({ ...p, techStack: e.target.value }))}
-              placeholder="React, TypeScript, Tailwind (comma-separated)"
-              className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
-            />
-          </div>
-          <div className="flex gap-2 justify-end pt-1">
-            <button onClick={() => setNewOpen(false)} className="text-xs text-slate-400 hover:text-slate-200 px-3 py-1.5 rounded hover:bg-slate-800">Cancel</button>
-            <button onClick={createProject} disabled={creating} className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded disabled:opacity-50">
-              {creating && <Loader2 className="w-3 h-3 animate-spin" />} Create Project
-            </button>
-          </div>
+        {/* Mode tabs */}
+        <div className="flex gap-1 bg-slate-800/60 rounded-lg p-1 mb-4">
+          <button
+            onClick={() => setNewMode('manual')}
+            className={cn('flex-1 flex items-center justify-center gap-1.5 text-xs py-1.5 rounded transition-colors', newMode === 'manual' ? 'bg-slate-700 text-slate-200' : 'text-slate-500 hover:text-slate-300')}
+          >
+            <Plus className="w-3.5 h-3.5" /> From scratch
+          </button>
+          <button
+            onClick={() => setNewMode('idea')}
+            className={cn('flex-1 flex items-center justify-center gap-1.5 text-xs py-1.5 rounded transition-colors', newMode === 'idea' ? 'bg-slate-700 text-slate-200' : 'text-slate-500 hover:text-slate-300')}
+          >
+            <Sparkles className="w-3.5 h-3.5" /> From idea
+          </button>
         </div>
+
+        {newMode === 'manual' ? (
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs text-slate-400 mb-1 block">Project Name *</label>
+              <input
+                value={form.name}
+                onChange={e => setForm(p => ({ ...p, name: e.target.value.replace(/\s+/g, '-') }))}
+                placeholder="my-awesome-project"
+                className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 font-mono"
+                autoFocus
+              />
+              <p className="text-xs text-slate-600 mt-1">Use letters, numbers, hyphens only</p>
+            </div>
+            <div>
+              <label className="text-xs text-slate-400 mb-1 block">Description</label>
+              <input
+                value={form.description}
+                onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
+                placeholder="What is this project?"
+                className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-slate-400 mb-1 block">Status</label>
+              <select
+                value={form.status}
+                onChange={e => setForm(p => ({ ...p, status: e.target.value }))}
+                className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500"
+              >
+                <option value="planning">Planning</option>
+                <option value="in-progress">In Progress</option>
+                <option value="launched">Launched</option>
+                <option value="paused">Paused</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-slate-400 mb-1 block">Tech Stack</label>
+              <input
+                value={form.techStack}
+                onChange={e => setForm(p => ({ ...p, techStack: e.target.value }))}
+                placeholder="React, TypeScript, Tailwind (comma-separated)"
+                className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+              />
+            </div>
+            <div className="flex gap-2 justify-end pt-1">
+              <button onClick={() => setNewOpen(false)} className="text-xs text-slate-400 hover:text-slate-200 px-3 py-1.5 rounded hover:bg-slate-800">Cancel</button>
+              <button onClick={createProject} disabled={creating} className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded disabled:opacity-50">
+                {creating && <Loader2 className="w-3 h-3 animate-spin" />} Create Project
+              </button>
+            </div>
+          </div>
+        ) : (
+          <IdeaMode onClose={() => setNewOpen(false)} />
+        )}
       </Modal>
+    </div>
+  )
+}
+
+function IdeaMode({ onClose }: { onClose: () => void }) {
+  const [idea, setIdea] = useState('')
+  const [launching, setLaunching] = useState(false)
+  const [launched, setLaunched] = useState(false)
+
+  const launch = async () => {
+    if (!idea.trim() || launching) return
+    setLaunching(true)
+    try {
+      const res = await fetch('/api/projects/launch-idea', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idea: idea.trim() }),
+      })
+      if (res.ok) setLaunched(true)
+    } finally {
+      setLaunching(false)
+    }
+  }
+
+  if (launched) {
+    return (
+      <div className="space-y-4">
+        <div className="bg-purple-500/10 border border-purple-500/30 rounded-lg p-4 space-y-2">
+          <p className="text-sm font-medium text-purple-300">Claude is on it!</p>
+          <p className="text-xs text-slate-400">A terminal opened with Claude running your idea. Once it creates the project, hit <span className="text-slate-200 font-medium">Refresh</span> in the dashboard to see it appear.</p>
+        </div>
+        <div className="flex justify-end">
+          <button onClick={onClose} className="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-4 py-1.5 rounded-lg transition-colors">
+            Done
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="text-xs text-slate-400 mb-1.5 block">Describe your idea</label>
+        <textarea
+          value={idea}
+          onChange={e => setIdea(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) launch() }}
+          placeholder={'e.g. "price tracker Chrome extension that alerts me when Amazon prices drop"'}
+          rows={4}
+          autoFocus
+          className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-purple-500 resize-none"
+          spellCheck={false}
+        />
+        <p className="text-xs text-slate-600 mt-1">Ctrl+Enter to launch</p>
+      </div>
+
+      <p className="text-xs text-slate-500">
+        Opens a terminal and starts Claude with a structured prompt. Claude will create the folder, PLAN.md, and CONTEXT.md automatically.
+      </p>
+
+      <div className="flex gap-2 justify-end pt-1">
+        <button onClick={onClose} className="text-xs text-slate-400 hover:text-slate-200 px-3 py-1.5 rounded hover:bg-slate-800 transition-colors">
+          Cancel
+        </button>
+        <button
+          onClick={launch}
+          disabled={!idea.trim() || launching}
+          className="flex items-center gap-1.5 text-xs bg-purple-700 hover:bg-purple-600 text-white px-4 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+        >
+          {launching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Terminal className="w-3.5 h-3.5" />}
+          {launching ? 'Launching…' : 'Launch Claude'}
+        </button>
+      </div>
     </div>
   )
 }

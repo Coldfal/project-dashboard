@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import fs from 'fs'
 import { CLAUDE_MD_FILE, APP_DATA_DIR } from '@/lib/constants'
+import { syncDeveloperProfile, refreshGlobalHeader } from '@/lib/claude-md'
 
 const DEFAULT_CLAUDE_MD = `# Claude Context — Developer Profile
 
@@ -49,6 +50,9 @@ export async function PUT(req: NextRequest) {
     const { content } = await req.json()
     if (!fs.existsSync(APP_DATA_DIR)) fs.mkdirSync(APP_DATA_DIR, { recursive: true })
     fs.writeFileSync(CLAUDE_MD_FILE, content, 'utf-8')
+    // Sync developer profile into ~/.claude/CLAUDE.md so Claude Code sees it in every session
+    syncDeveloperProfile(content)
+    refreshGlobalHeader()
     return NextResponse.json({ success: true })
   } catch (err: unknown) {
     return NextResponse.json({ error: String(err) }, { status: 500 })

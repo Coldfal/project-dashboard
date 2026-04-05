@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run:*)",
+      "Bash(powershell -Command \"Start-Sleep -Seconds 4; \\(Get-ScheduledTask -TaskName 'ProjectDashboard'\\).State\" 2>&1)",
+      "Bash(powershell -Command \"\\(Get-ScheduledTask -TaskName 'ProjectDashboard'\\).State\" 2>&1)",
+      "Bash(powershell -Command \"Invoke-WebRequest -Uri 'http://localhost:3000' -UseBasicParsing -TimeoutSec 5 | Select-Object -ExpandProperty StatusCode\" 2>&1)"
+    ]
+  }
+}

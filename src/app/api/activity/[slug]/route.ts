@@ -16,7 +16,7 @@ function getLogPath(slug: string) {
   return path.join(ACTIVITY_DIR, `${slug}.jsonl`)
 }
 
-export function appendActivityEvent(slug: string, event: Omit<ActivityEvent, 'ts'>) {
+function appendActivityEvent(slug: string, event: Omit<ActivityEvent, 'ts'>) {
   if (!fs.existsSync(ACTIVITY_DIR)) fs.mkdirSync(ACTIVITY_DIR, { recursive: true })
   const line = JSON.stringify({ ...event, ts: new Date().toISOString() }) + '\n'
   fs.appendFileSync(getLogPath(slug), line, 'utf-8')

@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import {
   Cloud, Loader2, CheckCircle, AlertCircle, RefreshCw,
-  Download, Eye, EyeOff, ExternalLink, Trash2, ChevronDown, ChevronUp, Settings
+  Download, Eye, EyeOff, ExternalLink, Trash2, ChevronDown, ChevronUp, Settings, Terminal, Unplug,
 } from 'lucide-react'
 import { useApp } from '../AppContext'
 import { Modal } from '../ui/Modal'
@@ -28,6 +28,7 @@ export function AzureSection() {
   const [loading, setLoading] = useState(true)
   const [configOpen, setConfigOpen] = useState(false)
   const [secretsOpen, setSecretsOpen] = useState(false)
+  const [cliOpen, setCliOpen] = useState(false)
 
   const fetchStatus = useCallback(async () => {
     setLoading(true)
@@ -94,6 +95,17 @@ export function AzureSection() {
 
       {secretsOpen && <AzureSecretsPanel vaultUrl={status.vaultUrl!} />}
 
+      <button
+        onClick={() => setCliOpen(v => !v)}
+        className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition-colors w-full"
+      >
+        <Terminal className="w-3 h-3" />
+        Claude Code Access
+        {cliOpen ? <ChevronUp className="w-3 h-3 ml-auto" /> : <ChevronDown className="w-3 h-3 ml-auto" />}
+      </button>
+
+      {cliOpen && <AzureCliPanel />}
+
       <div className="flex gap-3">
         <button
           onClick={() => setConfigOpen(true)}
@@ -115,6 +127,130 @@ export function AzureSection() {
         onClose={() => setConfigOpen(false)}
         onConnected={() => { setConfigOpen(false); fetchStatus(); toast('Azure reconfigured', 'success') }}
       />
+    </div>
+  )
+}
+
+// ─── Azure CLI Panel ──────────────────────────────────────────────────────────
+
+function AzureCliPanel() {
+  const { toast } = useApp()
+  const [cliStatus, setCliStatus] = useState<{
+    installed: boolean
+    authenticated: boolean
+    account?: { name: string; id: string }
+  } | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [enabling, setEnabling] = useState(false)
+  const [disabling, setDisabling] = useState(false)
+
+  const fetchCliStatus = async () => {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/azure/cli-auth')
+      setCliStatus(await res.json())
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { fetchCliStatus() }, [])
+
+  const enable = async () => {
+    setEnabling(true)
+    try {
+      const res = await fetch('/api/azure/cli-auth', { method: 'POST' })
+      const data = await res.json()
+      if (!res.ok) { toast(data.error || 'Failed to authenticate', 'error'); return }
+      toast('Azure CLI authenticated — ~/.claude/CLAUDE.md updated')
+      await fetchCliStatus()
+    } finally {
+      setEnabling(false)
+    }
+  }
+
+  const disable = async () => {
+    setDisabling(true)
+    try {
+      await fetch('/api/azure/cli-auth', { method: 'DELETE' })
+      toast('Azure CLI logged out — removed from CLAUDE.md')
+      await fetchCliStatus()
+    } finally {
+      setDisabling(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-800/50 rounded-lg p-2.5">
+        <Loader2 className="w-3 h-3 animate-spin" /> Checking Azure CLI…
+      </div>
+    )
+  }
+
+  if (!cliStatus?.installed) {
+    return (
+      <div className="bg-slate-800/50 rounded-lg p-2.5 border border-slate-700/50 space-y-2">
+        <div className="flex items-start gap-2">
+          <AlertCircle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-amber-300">Azure CLI not found.</p>
+        </div>
+        <p className="text-xs text-slate-500">
+          Install it with: <code className="text-slate-300 bg-slate-700 px-1 rounded">winget install Microsoft.AzureCLI</code>
+          {' '}then reload the dashboard.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bg-slate-800/50 rounded-lg p-2.5 border border-slate-700/50 space-y-2.5">
+      {cliStatus.authenticated ? (
+        <>
+          <div className="flex items-center gap-2">
+            <CheckCircle className="w-3.5 h-3.5 text-green-400 flex-shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs text-slate-200 truncate">{cliStatus.account?.name}</p>
+              <p className="text-xs text-slate-500 font-mono truncate">{cliStatus.account?.id}</p>
+            </div>
+          </div>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Claude Code knows your Azure access via <code className="text-slate-400">~/.claude/CLAUDE.md</code>. Any Claude Code session can now run <code className="text-slate-400">az</code> commands.
+          </p>
+          <div className="flex gap-2">
+            <button
+              onClick={enable}
+              disabled={enabling}
+              className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-300 transition-colors"
+            >
+              {enabling ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+              Re-auth
+            </button>
+            <button
+              onClick={disable}
+              disabled={disabling}
+              className="flex items-center gap-1 text-xs text-slate-600 hover:text-red-400 transition-colors ml-auto"
+            >
+              {disabling ? <Loader2 className="w-3 h-3 animate-spin" /> : <Unplug className="w-3 h-3" />}
+              Revoke
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            Authenticate Azure CLI using your service principal credentials. This lets Claude Code run <code className="text-slate-300">az</code> commands to create, manage, and delete any Azure resource.
+          </p>
+          <button
+            onClick={enable}
+            disabled={enabling}
+            className="flex items-center gap-1.5 text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded w-full justify-center transition-colors disabled:opacity-50"
+          >
+            {enabling ? <Loader2 className="w-3 h-3 animate-spin" /> : <Terminal className="w-3 h-3" />}
+            {enabling ? 'Authenticating…' : 'Enable Claude Code Access'}
+          </button>
+        </>
+      )}
     </div>
   )
 }
