@@ -128,7 +128,15 @@ ${stepSections}
 Based on these results, decide what to do next:
 
 Option A — More work needed: output a new plan for the next steps.
-Option B — Task is complete (or cannot proceed): output ORCHESTRATION_DONE: <brief reason>
+Option B — User action required: If you detect that a blocker (missing credentials, approval needed, manual configuration, etc.) requires direct human intervention, output this INSTEAD of declaring done:
+  NEEDS_HUMAN: <specific request explaining exactly what you need from the user and why>
+Option C — Task is complete (or cannot proceed): output ORCHESTRATION_DONE: <brief reason>
+
+For Option B (NEEDS_HUMAN), be very clear about:
+- What specific information or action you need
+- Why it's needed (which step/agent requires it)
+- Any format or details about how the user should provide it
+Example: NEEDS_HUMAN: Please provide Samsung Seller Portal API credentials (client_id, secret_key). These are required for the deployment phase to complete.
 
 If you choose Option A, use this EXACT format at the END of your response:
 
@@ -415,6 +423,7 @@ export function executeOrchestrationPlan(
 
         // Dispatch to Master and await its response
         let planDone = false
+        let masterNeedsHuman = false
         await new Promise<void>(resolve => {
           try {
             internalDispatch({
@@ -423,6 +432,38 @@ export function executeOrchestrationPlan(
               projectId,
               prompt: checkpoint,
               onComplete: (_taskId, _status, output) => {
+                // Check for NEEDS_HUMAN first (takes precedence)
+                const needsHumanMatch = output.match(/NEEDS_HUMAN:\s*(.+?)(?:\n|$)/i)
+                if (needsHumanMatch) {
+                  const request = needsHumanMatch[1].trim()
+                  // Create a synthetic step to track the master's HITL waiting state
+                  const masterWaitingStep = createOrchestrationStep({
+                    plan_id: plan.id,
+                    step_index: stepCounter++,
+                    step_key: `r${roundIndex}-master-waiting`,
+                    agent_name: 'Master',
+                    prompt: checkpoint, // store the checkpoint for later re-dispatch
+                    depends_on: '[]',
+                    round: roundIndex,
+                    step_type: 'task', // treat as task to leverage existing HITL flow
+                  })
+                  // Create action_required message asking user for input
+                  createMessage({
+                    agent_id: masterAgentId,
+                    agent_name: 'Master',
+                    room_id: roomId,
+                    room_name: 'Command Centre',
+                    task_id: _taskId,
+                    step_id: masterWaitingStep.id,
+                    project_id: projectId,
+                    content: `I need your input to continue:\n\n**${request}**\n\nPlease provide the required information in your reply.`,
+                    type: 'action_required',
+                  })
+                  masterNeedsHuman = true
+                  resolve()
+                  return
+                }
+
                 if (isDoneSentinel(output)) {
                   planDone = true
                   resolve()
@@ -477,7 +518,8 @@ export function executeOrchestrationPlan(
           break
         }
 
-        // New steps added — continue the loop
+        // If master needs human input, loop continues to handle the waiting step
+        // Otherwise if no new steps were added, continue the loop
         continue
       }
 
