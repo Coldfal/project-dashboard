@@ -447,6 +447,13 @@ export function executeOrchestrationPlan(
                     round: roundIndex,
                     step_type: 'task', // treat as task to leverage existing HITL flow
                   })
+                  // Update step with agent and task IDs so resume logic can find it
+                  updateOrchestrationStep(masterWaitingStep.id, { 
+                    agent_id: masterAgentId, 
+                    task_id: _taskId,
+                    status: 'waiting',
+                    finished_at: Date.now()
+                  })
                   // Create action_required message asking user for input
                   createMessage({
                     agent_id: masterAgentId,
