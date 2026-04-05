@@ -5,6 +5,7 @@ import { execSync } from 'child_process'
 import { readSettings } from '@/lib/settings'
 import { scanProjects } from '@/lib/projects'
 import { IGNORED_DIRS } from '@/lib/constants'
+import { ensureProjectMasterRoom } from '@/lib/db/db'
 
 export async function GET(req: NextRequest) {
   try {
@@ -110,6 +111,9 @@ Project created.
 <!-- Project-specific patterns to follow or avoid -->
 `
     fs.writeFileSync(path.join(projectPath, 'CONTEXT.md'), contextContent)
+
+    // Ensure project has a master orchestrator from the start
+    ensureProjectMasterRoom(name)
 
     return NextResponse.json({ success: true, name, path: projectPath })
   } catch (err: unknown) {

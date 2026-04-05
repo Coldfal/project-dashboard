@@ -264,7 +264,7 @@ export function AgentChat({
 
   useEffect(() => {
     if (open) setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
-  }, [messages, open])
+  }, [open])
 
   // Close inline reply when panel closes
   useEffect(() => { if (!open) setReplyingToId(null) }, [open])

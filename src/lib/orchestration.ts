@@ -173,9 +173,9 @@ function seedStep(step: PlanStep, planId: string, stepIndex: number, round: numb
 }
 
 /** Execute a provision spec: find-or-create room, create agent, return new agent id. */
-function executeProvision(agentName: string, spec: ProvisionSpec): string {
+function executeProvision(agentName: string, spec: ProvisionSpec, projectId: string): string {
   const targetRoom = getRoomByName(spec.room) ?? createRoom({
-    name: spec.room, description: spec.reason, theme: 'slate', context_md: '',
+    name: spec.room, description: spec.reason, theme: 'slate', context_md: '', project_id: projectId,
   })
   const newAgent = createAgent({
     room_id: targetRoom.id,
@@ -236,7 +236,7 @@ export function executeOrchestrationPlan(
           if (approved) {
             try {
               const spec = JSON.parse(step.prompt) as ProvisionSpec
-              const newAgentId = executeProvision(step.agent_name, spec)
+              const newAgentId = executeProvision(step.agent_name, spec, projectId)
               updateOrchestrationStep(step.id, { status: 'done', agent_id: newAgentId, finished_at: Date.now() })
             } catch {
               updateOrchestrationStep(step.id, { status: 'error', finished_at: Date.now() })
@@ -310,7 +310,7 @@ export function executeOrchestrationPlan(
 
           if (autoProvision) {
             try {
-              const newAgentId = executeProvision(step.agent_name, spec)
+              const newAgentId = executeProvision(step.agent_name, spec, projectId)
               updateOrchestrationStep(step.id, { status: 'done', agent_id: newAgentId, finished_at: Date.now() })
             } catch {
               updateOrchestrationStep(step.id, { status: 'error', finished_at: Date.now() })
